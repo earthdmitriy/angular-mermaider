@@ -1,0 +1,48 @@
+{
+  "name": "angular-mermaider",
+  "version": "0.0.1",
+  "type": "commonjs",
+  "description": "static analyser ouputting dataflow diagrams as mermaid charts",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "install-local": "npm install -g .",
+    "remove-local": "npm uninstall -g angular-mermaider",
+    "test": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/earthdmitriy/angular-mermaider"
+  },
+  "keywords": [
+    "Angular",
+    "Markdown",
+    "Mermaid",
+    "Static analyser",
+    "Dataflow"
+  ],
+  "sideEffects": false,
+  "bin": {
+    "angular-mermaider": "./dist/cli.js"
+  },
+  "author": "earthdmitriy",
+  "license": "ISC",
+  "dependencies": {
+    "@angular/compiler": "^20.0.0",
+    "ts-morph": "^27.0.2",
+    "fast-glob": "^3.2.12",
+    "ora": "^6.1.2",
+    "chalk": "^5.3.0"
+  },
+  "devDependencies": {
+    "@angular/core": "^20.0.0",
+    "@angular/platform-browser": "^20.0.0",
+    "@analogjs/vite-plugin-angular": "^2.3.1",
+    "@analogjs/vitest-angular": "^2.3.1",
+    "prettier": "^3.3.3",
+    "tslib": "^2.5.0",
+    "typescript": "^5.3.3",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^4.0.18",
+    "zone.js": "~0.15.0"
+  }
+}

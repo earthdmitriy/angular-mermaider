@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+
+import { analyzeTemplate } from "../src/mermaider/templateAnalyzer";
+
+describe("analyzeTemplate", () => {
+	it("extracts attribute binding function calls", () => {
+		const tpl = `<button (click)="onClick(item.id)"></button>`;
+		const res = analyzeTemplate(tpl);
+
+		const found = res.some((entry) =>
+			entry.propertyReferences.some(
+				(r) => r.path === "onClick" && r.type === "function" && r.argument === "item.id",
+			),
+		);
+
+		expect(found).toBe(true);
+	});
+
+	it("extracts attribute binding value with pipes", () => {
+		const tpl = `<div [class.loading]="stream.pending$ | async"></div>`;
+		const res = analyzeTemplate(tpl);
+
+		const found = res.some((entry) =>
+			entry.propertyReferences.some((r) => r.path === "stream.pending$" && r.type === "value"),
+		);
+
+		expect(found).toBe(true);
+	});
+
+	it("extracts text interpolation", () => {
+		const tpl = `<div>{{ user.name }}</div>`;
+		const res = analyzeTemplate(tpl);
+
+		const found = res.some((entry) =>
+			entry.propertyReferences.some((r) => r.path === "user.name" && r.type === "value"),
+		);
+
+		expect(found).toBe(true);
+	});
+
+	it("extracts function inside @if block (expansion form)", () => {
+		const tpl = `@if (myService.get(id); as data) { <div></div> }`;
+		const res = analyzeTemplate(tpl);
+
+		const found = res.some((entry) =>
+			entry.propertyReferences.some(
+				(r) => r.path === "myService.get" && r.type === "function" && r.argument === "id",
+			),
+		);
+
+		expect(found).toBe(true);
+	});
+
+		it("extracts function inside @else block", () => {
+			const tpl = `@if (stream.error$ | async; as error) { <div></div> } @else { @if ( clientRequestFactory.get(client.clientId); as clientDetails$ ) { <div></div> } }`;
+			const res = analyzeTemplate(tpl);
+
+			const found = res.some((entry) =>
+				entry.propertyReferences.some(
+					(r) => r.path === "clientRequestFactory.get" && r.type === "function" && r.argument === "client.clientId",
+				),
+			);
+
+			expect(found).toBe(true);
+		});
+
+			it("detects signal call inside interpolation", () => {
+				const tpl = `{{ mySignal() }}`;
+				const res = analyzeTemplate(tpl);
+
+				const found = res.some((entry) =>
+					entry.propertyReferences.some((r) => r.key === "mySignal" && r.type === "function"),
+				);
+
+				expect(found).toBe(true);
+			});
+});

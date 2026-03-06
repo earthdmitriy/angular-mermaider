@@ -1,10 +1,13 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { Element, HtmlParser, Text } from "@angular/compiler";
+import { Block, Element, HtmlParser, Text } from "@angular/compiler";
 import { extractRefetencedProperties } from "./extractReferencedProperties.js";
-import { TemplateNode, TemplatePropertyInfo, TSClassDeclaration } from "./types.js";
-
+import {
+  TemplateNode,
+  TemplatePropertyInfo,
+  TSClassDeclaration,
+} from "./types.js";
 
 export function analyzeTemplate(
   templateContent: string,
@@ -89,19 +92,16 @@ export const traverseNodes = (
       }
 
       result.push(...traverseNodes(node.children, node.name));
-    } else if ((node as any).parameters && (node as any).parameters.length) {
-      // Some AST forms (especially when expansion forms are tokenized)
-      // produce nodes that are not instances of Block but have the
-      // same shape (parameters, children, name). Handle these generically.
-      const blockNode = node as any;
+    } else if (node instanceof Block) {
       if (
-        blockNode.name === "if" ||
-        blockNode.name === "for" ||
-        blockNode.name === "switch"
+        node.name === "if" ||
+        node.name === "else" ||
+        node.name === "for" ||
+        node.name === "switch"
       ) {
         // Iterate over all parameters. Some params are control tokens like
         // `as foo` or `track ...` and shouldn't be processed as expressions.
-        for (const param of blockNode.parameters) {
+        for (const param of node.parameters) {
           if (!param) continue;
 
           // Try param.expression first
@@ -144,7 +144,7 @@ export const traverseNodes = (
           if (propertyNames.length) {
             result.push({
               propertyReferences: propertyNames,
-              path: `${pathStr} > ${blockNode.name} > @${blockNode.name}="${trim(expr)}"`,
+              path: `${pathStr} > ${node.name} > @${node.name}="${trim(expr)}"`,
               type: "read",
               noteType: "block parameter",
             });
@@ -152,8 +152,8 @@ export const traverseNodes = (
         }
       }
 
-      if (blockNode.children) {
-        result.push(...traverseNodes(blockNode.children, blockNode.name));
+      if (node.children) {
+        result.push(...traverseNodes(node.children, node.name));
       }
     } else if (node instanceof Text && node.value.includes("{{")) {
       const propertyNames = extractRefetencedProperties(node.value);

@@ -7,6 +7,7 @@ title: Component dataflow
 graph LR
     subgraph Sources
         subgraph Injected
+        direction LR
             Source_fb["
                 fb
             "]
@@ -19,11 +20,13 @@ graph LR
     end
     subgraph Consumers
         subgraph Output
+        direction LR
             Consumer_formValue$["
                 formValue$
             "]
         end
         subgraph TemplateRead
+        direction LR
             Consumer_filters["
                 filters
             "]
@@ -128,7 +131,7 @@ graph LR
   "classProperties": [
     {
       "name": "fb",
-      "type": "unknown",
+      "type": "NonNullableFormBuilder",
       "visibility": "private",
       "readonly": true,
       "isInput": false,

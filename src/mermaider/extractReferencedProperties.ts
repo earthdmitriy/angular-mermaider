@@ -68,7 +68,7 @@ export const extractRefetencedProperties = (
 
   let match: RegExpExecArray | null;
   while ((match = identifierRegex.exec(withoutStrings)) !== null) {
-  const identifier = match[0];
+    const identifier = match[0];
     const index = match.index;
 
     // Find the previous non-space character
@@ -98,7 +98,10 @@ export const extractRefetencedProperties = (
     // determine base name (before any dot) to compare against ignored list
     const baseName = stripPropName(identifier);
 
-    if (IGNORED_IDENTIFIERS.has(identifier) || IGNORED_IDENTIFIERS.has(baseName)) {
+    if (
+      IGNORED_IDENTIFIERS.has(identifier) ||
+      IGNORED_IDENTIFIERS.has(baseName)
+    ) {
       continue;
     }
 

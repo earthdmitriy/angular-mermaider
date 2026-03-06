@@ -156,6 +156,31 @@ export function getDependencies(
     propertyTypeMap.set(prop.getName(), prop.getType().getText());
   }
 
+  // Also include constructor parameter properties (parameter properties like `private readonly fb`)
+  const ctors = classDecl.getConstructors();
+  if (ctors.length) {
+    const ctor = ctors[0];
+    for (const param of ctor.getParameters()) {
+      // Only include parameter if it becomes a class property (has accessibility modifier or readonly)
+      try {
+        const hasAccessibility = param.getScope ? !!param.getScope() : false;
+        const hasReadonly =
+          param.hasModifier && param.hasModifier(SyntaxKind.ReadonlyKeyword);
+        // ts-morph provides hasModifier; include parameter if it has modifiers that create a parameter property
+        if (hasAccessibility || hasReadonly) {
+          propertyTypeMap.set(param.getName(), param.getType().getText());
+        }
+      } catch (e) {
+        // defensive: if param shapes differ in tests/mocks, fall back to including by name only
+        try {
+          propertyTypeMap.set(param.getName(), param.getType().getText());
+        } catch (inner) {
+          propertyTypeMap.set(param.getName(), "any");
+        }
+      }
+    }
+  }
+
   // Find the target property
   const targetProp = classDecl.getProperty(propertyName);
   if (!targetProp) {

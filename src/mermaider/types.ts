@@ -6,12 +6,12 @@ export type PropertyReference = {
   key: string;
   // property.param
   path: string;
-  type: 'value' | 'function';
+  type: "value" | "function";
 
   // getThing($event) => $event
   argument: string;
-}
- 
+};
+
 export type TemplatePropertyInfo = {
   propertyReferences: PropertyReference[];
   path: string;

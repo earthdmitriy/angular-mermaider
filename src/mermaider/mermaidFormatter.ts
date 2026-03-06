@@ -44,6 +44,7 @@ const makeSubghaphFromArray = (
   }
   return makeSubgraph(level, name, () => {
     let inner = "";
+    inner += toDirectionLabel(level, "LR");
     for (const node of Object.values(content)) {
       inner += toNodeLabel(level + 1, node);
     }

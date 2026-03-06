@@ -80,7 +80,8 @@ describe("extractRefetencedProperties", () => {
   });
 
   test("ignores primitives but keeps real identifiers and function calls", () => {
-    const input = "user.name + true + window + compute(42) + Array.isArray(items)";
+    const input =
+      "user.name + true + window + compute(42) + Array.isArray(items)";
     const result = extractRefetencedProperties(input);
     expect(result).toEqual([
       { argument: "", key: "user", path: "user.name", type: "value" },

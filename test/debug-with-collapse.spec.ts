@@ -1,8 +1,6 @@
-import { HtmlParser } from '@angular/compiler';
+import { HtmlParser } from "@angular/compiler";
 import { describe, expect, it } from "vitest";
-import {
-    analyzeTemplate
-} from "../src/mermaider/templateAnalyzer";
+import { analyzeTemplate } from "../src/mermaider/templateAnalyzer";
 
 describe("debug: with-collapse class properties", () => {
   it("fail", () => {
@@ -55,15 +53,17 @@ describe("debug: with-collapse class properties", () => {
                 }`;
     const props = analyzeTemplate(templateContent || "");
 
-  // Debug: also print raw parse tree rootNodes to inspect block shapes
-  const parser = new HtmlParser();
-  const parseResult = parser.parse(templateContent, 'template.html', { tokenizeExpansionForms: true });
-  // eslint-disable-next-line no-console
-  console.log('\nRaw parse rootNodes:');
-  // eslint-disable-next-line no-console
-  console.dir(parseResult.rootNodes, { depth: 6 });
+    // Debug: also print raw parse tree rootNodes to inspect block shapes
+    const parser = new HtmlParser();
+    const parseResult = parser.parse(templateContent, "template.html", {
+      tokenizeExpansionForms: true,
+    });
+    // eslint-disable-next-line no-console
+    console.log("\nRaw parse rootNodes:");
+    // eslint-disable-next-line no-console
+    console.dir(parseResult.rootNodes, { depth: 6 });
 
-  console.log(JSON.stringify(props, undefined, 2));
+    console.log(JSON.stringify(props, undefined, 2));
     expect(props).not.empty;
 
     expect(

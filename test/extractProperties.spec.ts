@@ -1,4 +1,4 @@
-import { SyntaxKind } from "ts-morph";
+import { ModuleKind, Project, ScriptTarget, SyntaxKind } from "ts-morph";
 import { describe, expect, it } from "vitest";
 import { extractClassProperties } from "../src/mermaider/extractClassProperties";
 
@@ -54,7 +54,10 @@ function makeClassDecl(params: any[] = [], props: any[] = []) {
 
 describe("extractClassProperties (unit tests with mocks)", () => {
   it("detects constructor-injected parameter properties", () => {
-    const param = makeParam("clientApiService", "ClientApiService", [SyntaxKind.PrivateKeyword, SyntaxKind.ReadonlyKeyword]);
+    const param = makeParam("clientApiService", "ClientApiService", [
+      SyntaxKind.PrivateKeyword,
+      SyntaxKind.ReadonlyKeyword,
+    ]);
     const cls = makeClassDecl([param], []);
 
     const props = extractClassProperties(cls as any);
@@ -68,7 +71,9 @@ describe("extractClassProperties (unit tests with mocks)", () => {
 
   it("detects @Input and @Output decorators on properties", () => {
     const propInput = makeProp("inProp", "string", { decoratorInput: true });
-    const propOutput = makeProp("outProp", "EventEmitter<string>", { decoratorOutput: true });
+    const propOutput = makeProp("outProp", "EventEmitter<string>", {
+      decoratorOutput: true,
+    });
     const cls = makeClassDecl([], [propInput, propOutput]);
 
     const props = extractClassProperties(cls as any);
@@ -81,8 +86,12 @@ describe("extractClassProperties (unit tests with mocks)", () => {
   });
 
   it("detects input signal and output signal initializers", () => {
-    const propInputSignal = makeProp("sigIn", "InputSignal<number>", { initializerText: "input()" });
-    const propOutputSignal = makeProp("sigOut", "OutputSignal<number>", { initializerText: "output()" });
+    const propInputSignal = makeProp("sigIn", "InputSignal<number>", {
+      initializerText: "input()",
+    });
+    const propOutputSignal = makeProp("sigOut", "OutputSignal<number>", {
+      initializerText: "output()",
+    });
     const cls = makeClassDecl([], [propInputSignal, propOutputSignal]);
 
     const props = extractClassProperties(cls as any);
@@ -95,7 +104,9 @@ describe("extractClassProperties (unit tests with mocks)", () => {
   });
 
   it("detects property initialized via inject() as injected", () => {
-    const propInjected = makeProp("http", "HttpClient", { initializerText: "inject(HttpClient)" });
+    const propInjected = makeProp("http", "HttpClient", {
+      initializerText: "inject(HttpClient)",
+    });
     const cls = makeClassDecl([], [propInjected]);
 
     const props = extractClassProperties(cls as any);
@@ -112,5 +123,62 @@ describe("extractClassProperties (unit tests with mocks)", () => {
     const p = props.find((x) => x.name === "mySignal");
     expect(p).toBeTruthy();
     expect(p!.isSignal).toBe(true);
+  });
+
+  it("populates projectionOf from this.<prop> references in initializers (integration via ts-morph)", () => {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: {
+        target: ScriptTarget.ES2020,
+        module: ModuleKind.CommonJS,
+      },
+    });
+
+    const src = project.createSourceFile(
+      "temp.ts",
+      `export class TestComp { a = 1; b = this.a + 1; c = this.b + this.a; }`,
+    );
+
+    const cls = src.getClassOrThrow("TestComp");
+    const props = extractClassProperties(cls as any);
+
+    const b = props.find((x) => x.name === "b");
+    expect(b).toBeTruthy();
+    expect(b!.projectionOf).toEqual([
+      { key: "a", path: "a", type: "value", argument: "" },
+    ]);
+
+    const c = props.find((x) => x.name === "c");
+    expect(c).toBeTruthy();
+    // order of collected dependencies may vary, compare as sets by key
+    const keys = c!.projectionOf.map((p) => p.key).sort();
+    expect(keys).toEqual(["a", "b"].sort());
+  });
+
+  it("detects projectionOf when referencing constructor-injected parameter properties", () => {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: {
+        target: ScriptTarget.ES2020,
+        module: ModuleKind.CommonJS,
+      },
+    });
+
+    const src = project.createSourceFile(
+      "temp2.ts",
+      `export class TestComp {
+        constructor(private readonly fb: any) {}
+        public readonly filters = this.fb.group({});
+      }`,
+    );
+
+    const cls = src.getClassOrThrow("TestComp");
+    const props = extractClassProperties(cls as any);
+
+    const filters = props.find((x) => x.name === "filters");
+    expect(filters).toBeTruthy();
+    expect(filters!.projectionOf.some((p) => p.key === "fb")).toBe(true);
   });
 });

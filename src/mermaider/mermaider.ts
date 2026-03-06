@@ -4,7 +4,10 @@ import * as fs from "fs";
 import ora from "ora";
 import * as path from "path";
 import { combineProperties } from "./combineProperties.js";
-import { extractClassProperties, getClassDeclarations } from "./extractClassProperties.js";
+import {
+  extractClassProperties,
+  getClassDeclarations,
+} from "./extractClassProperties.js";
 import { toMermaidGraph } from "./mermaidFormatter.js";
 import { analyzeTemplate, extractTemplateContent } from "./templateAnalyzer.js";
 import { ComponentInputsOutputsResult } from "./types.js";

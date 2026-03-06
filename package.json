@@ -4,7 +4,8 @@
   "type": "module",
   "description": "static analyser ouputting dataflow diagrams as mermaid charts",
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "format": "prettier --write \"**/*.ts\"",
+    "build": "rm -rf dist && prettier --write \"**/*.ts\" && tsc -p tsconfig.json",
     "install-local": "npm install -g .",
     "remove-local": "npm uninstall -g angular-mermaider",
     "test": "vitest"

@@ -3,15 +3,11 @@ import fg from "fast-glob";
 import * as fs from "fs";
 import ora from "ora";
 import * as path from "path";
-import { combineProperties } from "./combineProperties";
-import {
-  extractClassProperties,
-  getClassDeclarations,
-} from "./extractClassProperties";
-import { toMermaidGraph } from "./mermaidFormatter";
-import { analyzeTemplate, extractTemplateContent } from "./templateAnalyzer";
-import { ComponentInputsOutputsResult } from "./types";
-
+import { combineProperties } from "./combineProperties.js";
+import { extractClassProperties, getClassDeclarations } from "./extractClassProperties.js";
+import { toMermaidGraph } from "./mermaidFormatter.js";
+import { analyzeTemplate, extractTemplateContent } from "./templateAnalyzer.js";
+import { ComponentInputsOutputsResult } from "./types.js";
 export function main() {
   const args = process.argv.slice(2);
   if (!args || args.length === 0) {

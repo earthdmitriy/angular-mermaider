@@ -1,4 +1,4 @@
-import { combineProperties, NodeType, OmniNode } from "./combineProperties";
+import { combineProperties, NodeType, OmniNode } from "./combineProperties.js";
 
 const pad = (pad: number) => " ".repeat(pad * 4);
 

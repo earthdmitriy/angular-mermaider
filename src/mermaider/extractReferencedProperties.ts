@@ -1,4 +1,4 @@
-import { PropertyReference } from "./types";
+import { PropertyReference } from "./types.js";
 
 const stripPropName = (prop: string) => {
   const dotIndex = prop.indexOf(".");

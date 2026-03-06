@@ -1,5 +1,5 @@
-import { filterTemplateNodes } from "./filterTemplateNodes";
-import { PropertyInfo, PropertyReference, TemplatePropertyInfo } from "./types";
+import { filterTemplateNodes } from "./filterTemplateNodes.js";
+import { PropertyInfo, PropertyReference, TemplatePropertyInfo } from "./types.js";
 
 export enum NodeType {
   Input = "Input",

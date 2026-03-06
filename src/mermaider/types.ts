@@ -11,7 +11,7 @@ export type PropertyReference = {
   // getThing($event) => $event
   argument: string;
 }
-
+ 
 export type TemplatePropertyInfo = {
   propertyReferences: PropertyReference[];
   path: string;

@@ -10,7 +10,7 @@ import {
   ts,
   Type,
 } from "ts-morph";
-import { PropertyInfo, PropertyReference } from "./types";
+import { PropertyInfo, PropertyReference } from "./types.js";
 
 const FUNCTION_INPUT = "input";
 const FUNCTION_INPUT_REQUIRED = "input.required";

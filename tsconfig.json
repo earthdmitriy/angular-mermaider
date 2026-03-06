@@ -1,16 +1,16 @@
 {
   "compilerOptions": {
-    "target": "ES2020", // Современный JS
-    "module": "CommonJS", // Генерируем CommonJS-код
-    "moduleResolution": "node", // Классическое разрешение модулей
-    "outDir": "./dist", // Папка для скомпилированных файлов
-    "rootDir": "./src", // Исходная папка
-    "strict": true, // Включить все строгие проверки
-    "esModuleInterop": true, // Для совместимости с import из CJS
-    "skipLibCheck": true, // Пропустить проверку типов в node_modules
+    "target": "ES2020",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true, // Позволяет импортировать JSON
-    "declaration": false, // Не генерировать .d.ts (для CLI не нужно)
+    "resolveJsonModule": true,
+    "declaration": false,
     "declarationMap": false,
     "sourceMap": false
   },

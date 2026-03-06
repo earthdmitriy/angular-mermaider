@@ -1,4 +1,4 @@
-import { PropertyInfo, TemplatePropertyInfo } from "./types";
+import { PropertyInfo, TemplatePropertyInfo } from "./types.js";
 
 export function filterTemplateNodes(
   nodes: TemplatePropertyInfo[],

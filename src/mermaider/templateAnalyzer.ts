@@ -2,12 +2,9 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { Element, HtmlParser, Text } from "@angular/compiler";
-import { extractRefetencedProperties } from "./extractReferencedProperties";
-import {
-  TSClassDeclaration,
-  TemplateNode,
-  TemplatePropertyInfo,
-} from "./types";
+import { extractRefetencedProperties } from "./extractReferencedProperties.js";
+import { TemplateNode, TemplatePropertyInfo, TSClassDeclaration } from "./types.js";
+
 
 export function analyzeTemplate(
   templateContent: string,

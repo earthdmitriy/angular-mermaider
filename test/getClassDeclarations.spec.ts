@@ -1,6 +1,9 @@
 import * as path from "path";
 import { describe, expect, it } from "vitest";
-import { getClassDeclarations } from "../src/mermaider/extractClassProperties";
+import {
+  createTsMorphProject,
+  getClassDeclarations,
+} from "../src/mermaider/extractClassProperties";
 
 describe("getClassDeclarations", () => {
   it("should return class declarations from a valid file", () => {
@@ -12,7 +15,9 @@ describe("getClassDeclarations", () => {
       "clients-filter-form",
       "clients-filter-form.component.ts",
     );
-    const classDeclarations = getClassDeclarations(samplePath);
+    const project = createTsMorphProject();
+
+    const classDeclarations = getClassDeclarations(project, samplePath);
     expect(classDeclarations.length).toBeGreaterThan(0);
   });
 });

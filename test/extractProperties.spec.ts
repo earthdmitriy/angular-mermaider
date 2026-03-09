@@ -49,6 +49,7 @@ function makeClassDecl(params: any[] = [], props: any[] = []) {
     getConstructors: () => [{ getParameters: () => params }],
     getProperties: () => props,
     getProperty: (name: string) => props.find((p: any) => p.getName() === name),
+    getSetAccessors: () => [],
   } as any;
 }
 
@@ -66,7 +67,7 @@ describe("extractClassProperties (unit tests with mocks)", () => {
     expect(p.name).toBe("clientApiService");
     expect(p.isInjected).toBe(true);
     expect(p.visibility).toBe("private");
-    expect(p.readonly).toBe(true);
+    expect(p.isReadonly).toBe(true);
   });
 
   it("detects @Input and @Output decorators on properties", () => {
@@ -180,5 +181,34 @@ describe("extractClassProperties (unit tests with mocks)", () => {
     const filters = props.find((x) => x.name === "filters");
     expect(filters).toBeTruthy();
     expect(filters!.projectionOf.some((p) => p.key === "fb")).toBe(true);
+  });
+
+  it("detects props initialized with imported things", () => {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: {
+        target: ScriptTarget.ES2020,
+        module: ModuleKind.CommonJS,
+      },
+    });
+
+    const src = project.createSourceFile(
+      "temp2.ts",
+      `
+      import { ReactiveFormsModule } from "@angular/forms";
+      
+      export class TestComp {
+        constructor(private readonly fb: any) {}
+        public readonly imported = ReactiveFormsModule;
+      }`,
+    );
+
+    const cls = src.getClassOrThrow("TestComp");
+    const props = extractClassProperties(cls as any);
+
+    const imported = props.find((x) => x.name === "imported");
+    expect(imported).toBeTruthy();
+    expect(imported?.isImported).toBe(true);
   });
 });

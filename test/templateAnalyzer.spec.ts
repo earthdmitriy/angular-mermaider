@@ -117,4 +117,14 @@ describe("analyzeTemplate", () => {
 
     expect(found).toBe(true);
   });
+
+  it("split refs with multiple interpolation", () => {
+    const tpl = `{{ mySignal() }} {{ prop }}`;
+    const res = analyzeTemplate(tpl);
+
+    expect(res[0].propertyReferences.length).toBe(1);
+    expect(res[0].propertyReferences[0].key).toBe("mySignal");
+    expect(res[1].propertyReferences.length).toBe(1);
+    expect(res[1].propertyReferences[0].key).toBe("prop");
+  });
 });

@@ -22,53 +22,56 @@ title: Component dataflow
 graph LR
     subgraph Sources
         subgraph Injected
+            direction LR
             Source_clientsApi["
                 clientsApi
             "]
             Source_bucketApi["
                 bucketApi
             "]
-            Source_allProducts$["
+            Source_allProducts$("
                 allProducts$
-            "]
+            ")
         end
         subgraph Inputs
-            Source_clientId["
+            direction LR
+            Source_clientId("
                 clientId
-            "]
-            Source_showBucket["
+            ")
+            Source_showBucket("
                 showBucket
-            "]
+            ")
         end
     end
     subgraph Processing
-        Processing_clientId$["
+        Processing_clientId$("
             clientId$
-        "]
-        Processing_client$["
+        ")
+        Processing_client$("
             client$
-        "]
-        Processing_bucket$["
+        ")
+        Processing_bucket$("
             bucket$
-        "]
-        Processing_populatedBucket$["
+        ")
+        Processing_populatedBucket$("
             populatedBucket$
-        "]
+        ")
         Processing_showBucket@{ shape: f-circ, label: "Junction" }
     end
     subgraph Consumers
         subgraph TemplateRead
-            Consumer_client$["
+            direction LR
+            Consumer_client$("
                 client$
-x            3
-            "]
+                x3
+            ")
             Consumer_showBucket["
                 showBucket
             "]
-            Consumer_populatedBucket$["
+            Consumer_populatedBucket$("
                 populatedBucket$
-x            2
-            "]
+                x2
+            ")
         end
     end
     Sources ~~~ Processing
@@ -86,7 +89,10 @@ x            2
     Processing_populatedBucket$ --> Consumer_populatedBucket$
 
 ```
-Not linked nodes represent entities managed outside of reactive dataflow.
+* rounded nodes represent reactive properties (observables or signals)
+* Not linked nodes represent entities managed outside of reactive dataflow.
+* Red nodes represent mutable class members
+* Yellow nodes represent readonly, but writable reactive sources: subjects or writable signals
 
 
 ## Usage (CLI)
@@ -166,6 +172,16 @@ The repository includes unit tests for the template analyzer, class-property ext
 - Improve precision for tokenized expansion-form AST shapes so fallback heuristic can be removed.
 - Add heuristics to better filter noisy fallback matches (control keywords, structural tokens).
 - Support analysis across multiple files (component + service interactions) to build cross-component dataflow.
+
+## Changelog
+* 0.2.0
+     * reactive members (signals or observables) represented with rounded nodes
+     * mutable nodes have red background
+     * reactive writable nodes have yellow background
+     * ts-morph project being reused across all files in batch
+        * `npx angular-mermaider "src/**/*.component.ts"` work much faster
+     * fixed few border-cases
+     * internal logic streamlined with pipes
 
 ## License
 ISC

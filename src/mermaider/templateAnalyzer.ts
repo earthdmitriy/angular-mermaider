@@ -22,34 +22,6 @@ export function analyzeTemplate(
 
   const result = traverseNodes(rootNodes, "", templateContent);
 
-  // Fallback: run a global extraction over the whole template and add any
-  // references that were missed by AST traversal (this handles odd AST shapes
-  // produced by tokenized expansion/else branches).
-  try {
-    const globalRefs = extractRefetencedProperties(templateContent);
-    for (const ref of globalRefs) {
-      // Only add function-call style references as a fallback to avoid
-      // capturing HTML tag names or attribute identifiers.
-      if (ref.type !== "function") continue;
-
-      const already = result.some((node) =>
-        node.propertyReferences.some(
-          (r) => r.key === ref.key && r.path === ref.path,
-        ),
-      );
-      if (!already) {
-        result.push({
-          propertyReferences: [ref],
-          path: `template fallback > ${ref.path}`,
-          type: "read",
-          noteType: "fallback",
-        });
-      }
-    }
-  } catch (e) {
-    // ignore fallback errors
-  }
-
   return result;
 }
 
@@ -86,7 +58,7 @@ export const traverseNodes = (
               propertyReferences: propertyNames,
               path: `${pathStr} > ${node.name} > ${name}="${trim(value)}"`,
               type: isWrite ? "write" : isTwoWay ? "twoWayBinding" : "read",
-              noteType: "attribute binding",
+              nodeType: "attribute binding",
             });
         }
       }
@@ -146,7 +118,7 @@ export const traverseNodes = (
               propertyReferences: propertyNames,
               path: `${pathStr} > ${node.name} > @${node.name}="${trim(expr)}"`,
               type: "read",
-              noteType: "block parameter",
+              nodeType: "block parameter",
             });
           }
         }
@@ -156,14 +128,17 @@ export const traverseNodes = (
         result.push(...traverseNodes(node.children, node.name));
       }
     } else if (node instanceof Text && node.value.includes("{{")) {
-      const propertyNames = extractRefetencedProperties(node.value);
-      propertyNames.length &&
-        result.push({
-          propertyReferences: propertyNames,
-          path: `${pathStr}  >  ${trim(node.value)} `,
-          type: "read",
-          noteType: "text interpolation",
-        });
+      const refs = extracInterpolationContent(node.value)
+        .map(extractRefetencedProperties)
+        .map(
+          (propertyReferences): TemplatePropertyInfo => ({
+            propertyReferences,
+            path: `${pathStr}  >  ${trim(node.value)} `,
+            type: "read",
+            nodeType: "text interpolation",
+          }),
+        );
+      result.push(...refs);
     } else {
       // unknown node type
     }
@@ -171,6 +146,11 @@ export const traverseNodes = (
 
   return result;
 };
+
+const extracInterpolationContent = (template: string) =>
+  Array.from(template.matchAll(/{{\s*([^}]*?)\s*}}/g)).map((match) =>
+    match[1].replace(/\s+/g, ""),
+  );
 
 export function trim(value: string): string {
   // replace new lines and multiple spaces with a single space, and trim leading/trailing spaces

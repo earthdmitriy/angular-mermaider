@@ -1,1 +1,12 @@
-<form [formGroup]="filters"></form>
+<form [value]="projection$ | async"></form>
+
+{{ imported }}
+{{ importWithNew }}
+{{ constant }}
+
+{{ subject$ | async }}
+
+{{ input() }}
+
+<button (click)="subject$.next($event)"></button>
+<button (click)="mutable = $event"></button>

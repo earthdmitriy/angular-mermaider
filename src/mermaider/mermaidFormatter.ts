@@ -1,20 +1,33 @@
 import { combineProperties, NodeType, OmniNode } from "./combineProperties.js";
 
+const colorMutable = "fill:#500";
+// subject or writable signals
+const colorReactiveMutable = "fill:#430";
+
 const pad = (pad: number) => " ".repeat(pad * 4);
 
 const toNodeLabel = (lvl: number, node: OmniNode) => {
   // dot should be escaped in id
-  const key = node.nodeKey.replace(".", "\.");
+  const key = node.nodeKey.replace(".", ".");
   if (node.isBypass)
     return `${pad(lvl)}${key}@{ shape: f-circ, label: "Junction" }\n`;
 
-  return `${pad(lvl)}${key}["\n${pad(lvl + 1) + node.nodeName}${node.count > 1 ? "\nx" + pad(lvl) + node.count : ""}\n${pad(lvl)}"]\n`;
+  if (node.isReactive)
+    return `${pad(lvl)}${key}("\n${pad(lvl + 1) + node.nodeName}${
+      node.count > 1 ? "\n" + pad(lvl + 1) + "x" + node.count : ""
+    }\n${pad(lvl)}")\n`;
+
+  return `${pad(lvl)}${key}["\n${pad(lvl + 1) + node.nodeName}${
+    node.count > 1 ? "\n" + pad(lvl + 1) + "x" + node.count : ""
+  }\n${pad(lvl)}"]\n`;
 };
 const toSubgraphLabel = (lvl: number, name: string) =>
   `${pad(lvl)}subgraph ${name}\n`;
 const toEndLabel = (lvl: number) => `${pad(lvl)}end\n`;
 const toDirectionLabel = (lvl: number, direction: string) =>
   `${pad(lvl)}direction ${direction}\n`;
+const toStyle = (lvl: number, name: string, style: string) =>
+  `${pad(lvl)}style ${name} ${style}\n`;
 
 const makeSubgraph = (
   level: number,
@@ -44,7 +57,7 @@ const makeSubghaphFromArray = (
   }
   return makeSubgraph(level, name, () => {
     let inner = "";
-    inner += toDirectionLabel(level, "LR");
+    inner += toDirectionLabel(level + 1, "LR");
     for (const node of Object.values(content)) {
       inner += toNodeLabel(level + 1, node);
     }
@@ -69,6 +82,11 @@ export function toMermaidGraph(
     );
     subResult += makeSubghaphFromArray(
       2,
+      "Imported",
+      sources.filter((x) => x.type === NodeType.Imported),
+    );
+    subResult += makeSubghaphFromArray(
+      2,
       "Inputs",
       sources.filter((x) => x.type === NodeType.Input),
     );
@@ -81,9 +99,11 @@ export function toMermaidGraph(
     return subResult;
   });
 
+  const processing = Object.values(data.processing);
+
   result += makeSubgraph(1, "Processing", () => {
     let subResult = "";
-    for (const node of Object.values(data.processing)) {
+    for (const node of processing) {
       subResult += toNodeLabel(2, node);
     }
     return subResult;
@@ -114,5 +134,19 @@ export function toMermaidGraph(
   for (const [from, to] of data.relations) {
     result += `${pad(1)}${from} --> ${to}\n`;
   }
+
+  for (const node of [...sources, ...processing]) {
+    if (node.isMutable) {
+      result += toStyle(1, node.nodeKey, colorMutable);
+    }
+  }
+
+  for (const node of processing) {
+    // probably it's subject or signal populated with side effects
+    if (node.isReactive && !node.projectionOf.length) {
+      result += toStyle(1, node.nodeKey, colorReactiveMutable);
+    }
+  }
+
   return result;
 }

@@ -1,6 +1,8 @@
 import * as fs from "fs";
 import {
   ClassDeclaration,
+  Identifier,
+  ImportSpecifier,
   ModuleKind,
   Node,
   Project,
@@ -18,13 +20,8 @@ const FUNCTION_OUTPUT = "output";
 const DECORATOR_INPUT = "Input";
 const DECORATOR_OUTPUT = "Output";
 
-export function getClassDeclarations(absolutePath: string) {
-  if (!fs.existsSync(absolutePath)) {
-    console.error(`Error: file "${absolutePath}" not found.`);
-    process.exit(1);
-  }
-
-  const project = new Project({
+export const createTsMorphProject = () =>
+  new Project({
     useInMemoryFileSystem: false,
     skipAddingFilesFromTsConfig: true,
     skipFileDependencyResolution: true,
@@ -33,50 +30,51 @@ export function getClassDeclarations(absolutePath: string) {
       module: ModuleKind.CommonJS,
       allowJs: true,
       strict: false,
+      noLib: true,
+      lib: [],
     },
   });
+
+export function getClassDeclarations(project: Project, absolutePath: string) {
+  if (!fs.existsSync(absolutePath)) {
+    console.error(`Error: file "${absolutePath}" not found.`);
+    process.exit(1);
+  }
 
   const sourceFile = project.addSourceFileAtPath(absolutePath);
 
   return sourceFile.getClasses();
 }
 
-export function extractClassProperties(
-  classDecl: ClassDeclaration,
-): PropertyInfo[] {
-  const properties: PropertyInfo[] = [];
-
-  const ctors = classDecl.getConstructors();
-  if (ctors.length) {
-    const ctor = ctors[0];
-
-    for (const param of ctor.getParameters()) {
-      const type = typeToString(param.getType());
-
-      properties.push({
-        name: param.getName(),
-        type,
-        visibility: param.hasModifier(SyntaxKind.PrivateKeyword)
-          ? "private"
-          : param.hasModifier(SyntaxKind.ProtectedKeyword)
-            ? "protected"
-            : "public",
-        readonly: param.hasModifier(SyntaxKind.ReadonlyKeyword),
-        isInput: false,
-        isOutput: false,
-        isInjected: true,
-        isSignal: type.includes("Signal"),
-        isObservable: isObservable(type),
-        isForm: isForm(type),
-        projectionOf: [],
-      });
-    }
-  }
-
-  for (const prop of classDecl.getProperties()) {
-    const type = typeToString(prop.getType());
-
-    properties.push({
+export function getCtorsProps(classDecl: ClassDeclaration): PropertyInfo[] {
+  return classDecl
+    .getConstructors()
+    .flatMap((ctor) => ctor.getParameters())
+    .map((param) => ({ param, type: typeToString(param.getType()) }))
+    .map(({ param, type }) => ({
+      name: param.getName(),
+      type,
+      visibility: param.hasModifier(SyntaxKind.PrivateKeyword)
+        ? "private"
+        : param.hasModifier(SyntaxKind.ProtectedKeyword)
+          ? "protected"
+          : "public",
+      isReadonly: param.hasModifier(SyntaxKind.ReadonlyKeyword),
+      isInput: false,
+      isOutput: false,
+      isInjected: true,
+      isImported: false,
+      isSignal: type.includes("Signal"),
+      isObservable: isObservable(type),
+      isForm: isForm(type),
+      projectionOf: [],
+    }));
+}
+export function getClassProps(classDecl: ClassDeclaration): PropertyInfo[] {
+  return classDecl
+    .getProperties()
+    .map((prop) => ({ prop, type: typeToString(prop.getType()) }))
+    .map(({ prop, type }) => ({
       name: prop.getName(),
       type,
       visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
@@ -84,21 +82,53 @@ export function extractClassProperties(
         : prop.hasModifier(SyntaxKind.ProtectedKeyword)
           ? "protected"
           : "public",
-      readonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
+      isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput:
         isInputSignal(prop) || prop.getDecorator(DECORATOR_INPUT) !== undefined,
       isOutput:
         isOutputSignal(prop) ||
         prop.getDecorator(DECORATOR_OUTPUT) !== undefined,
       isInjected: prop.getInitializer()?.getText().includes("inject(") || false,
+      isImported: isInitializedWithImportedEntity(prop),
       isSignal: type.includes("Signal"),
       isObservable: isObservable(type),
       isForm: isForm(type),
       projectionOf: getDependencies(classDecl, prop.getName()),
-    });
-  }
+    }));
+}
 
-  return properties;
+export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
+  return classDecl
+    .getSetAccessors()
+    .map((prop) => ({ prop, type: typeToString(prop.getType()) }))
+    .map(({ prop, type }) => ({
+      name: prop.getName(),
+      type,
+      visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
+        ? "private"
+        : prop.hasModifier(SyntaxKind.ProtectedKeyword)
+          ? "protected"
+          : "public",
+      isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
+      isInput: prop.getDecorator(DECORATOR_INPUT) !== undefined,
+      isOutput: false,
+      isInjected: false,
+      isImported: false,
+      isSignal: false,
+      isObservable: false,
+      isForm: isForm(type),
+      projectionOf: getDependencies(classDecl, prop.getName()),
+    }));
+}
+
+export function extractClassProperties(
+  classDecl: ClassDeclaration,
+): PropertyInfo[] {
+  return [
+    ...getCtorsProps(classDecl),
+    ...getClassProps(classDecl),
+    ...getClassSetters(classDecl),
+  ];
 }
 
 export function typeToString(node: Type<ts.Type>): string {
@@ -135,6 +165,47 @@ export function isOutputSignal(prop: PropertyDeclaration): boolean {
 
   const text = initializer.getText();
   return text.startsWith(FUNCTION_OUTPUT + "(");
+}
+
+function hasNewExpression(node: Node): boolean {
+  if (node.getKind() === SyntaxKind.NewExpression) {
+    return true;
+  }
+
+  return node.getChildren().some(hasNewExpression);
+}
+
+function unwrapExpression(node: Node): Node {
+  const kind = node.getKind();
+  if (
+    kind === SyntaxKind.ParenthesizedExpression ||
+    kind === SyntaxKind.AsExpression ||
+    kind === SyntaxKind.NonNullExpression ||
+    kind === SyntaxKind.TypeAssertionExpression
+  ) {
+    const expr = (node as any).getExpression?.();
+    return expr ? unwrapExpression(expr) : node;
+  }
+  return node;
+}
+
+function isInitializedWithImportedEntity(prop: PropertyDeclaration): boolean {
+  const initializer = prop.getInitializer();
+  if (!initializer) return false;
+
+  if (hasNewExpression(initializer)) return false;
+
+  const unwrapped = unwrapExpression(initializer);
+  if (!(unwrapped instanceof Identifier)) return false;
+
+  const symbol = unwrapped.getSymbol();
+  if (!symbol) return false;
+
+  const declarations = symbol.getDeclarations();
+  if (declarations.length === 0) return false;
+
+  // Проверяем, что все объявления символа — импорты
+  return declarations.every((decl) => decl instanceof ImportSpecifier);
 }
 
 /**

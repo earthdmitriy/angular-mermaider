@@ -16,7 +16,7 @@ export type TemplatePropertyInfo = {
   propertyReferences: PropertyReference[];
   path: string;
   type: "read" | "write" | "twoWayBinding";
-  noteType: string;
+  nodeType: string;
 };
 
 export type TemplateNode = ParseTreeResult["rootNodes"][0];
@@ -25,12 +25,13 @@ export type PropertyInfo = {
   name: string;
   type: string;
   visibility: "public" | "protected" | "private";
-  readonly: boolean;
+  isReadonly: boolean;
 
   isInput: boolean;
   isOutput: boolean;
 
   isInjected: boolean;
+  isImported: boolean;
 
   isSignal: boolean;
   isObservable: boolean;
@@ -71,15 +72,6 @@ export type ChainNode = {
 export type InjectedPropertyInfo = {
   type: string;
   name: string;
-};
-
-export type ComponentInputsOutputsResult = {
-  component: string;
-  file: string;
-
-  properties: PropertyInfo[];
-
-  templateProperties: TemplatePropertyInfo[];
 };
 
 // Exported helper type to allow template extraction to accept a class declaration

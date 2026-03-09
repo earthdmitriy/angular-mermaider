@@ -9,6 +9,7 @@ export enum NodeType {
   Input = "Input",
   Output = "Output",
   Injected = "Injected",
+  Imported = "Imported",
   TemplateRead = "TemplateRead",
   TemplateWrite = "TemplateWrite",
   Processing = "Processing",
@@ -31,7 +32,9 @@ export type OmniNode = {
   type: NodeType;
   group: NodeGroup;
   withUserInput: boolean;
+  isMutable: boolean;
   isBypass: boolean;
+  isReactive: boolean;
   projectionOf: PropertyReference[];
   count: number;
 };
@@ -46,6 +49,7 @@ const getPropertyType = (node: PropertyInfo): NodeType => {
   if (node.isInput) return NodeType.Input;
   if (node.isOutput) return NodeType.Output;
   if (node.isInjected) return NodeType.Injected;
+  if (node.isImported) return NodeType.Imported;
 
   return NodeType.Processing;
 };
@@ -61,6 +65,8 @@ const classPropToOmniNode = (
   group,
   withUserInput: prop.isForm,
   isBypass: false,
+  isReactive: prop.isObservable || prop.isSignal,
+  isMutable: !prop.isReadonly,
   projectionOf: prop.projectionOf,
   count: 1,
 });
@@ -85,6 +91,8 @@ const templatePropToOmniNodes = (
       group,
       withUserInput: false,
       isBypass: false,
+      isReactive: false,
+      isMutable: false,
       projectionOf: prop.propertyReferences,
       count: 1,
     }),
@@ -122,7 +130,9 @@ export function combineProperties(
 
   const processing = [
     ...classProperties
-      .filter((x) => !x.isInjected && !x.isInput && !x.isOutput)
+      .filter(
+        (x) => !x.isInjected && !x.isInput && !x.isOutput && !x.isImported,
+      )
       .map((x) => classPropToOmniNode(x, NodeGroup.Processing)),
   ].reduce(
     (acc, curr) => {
@@ -138,7 +148,7 @@ export function combineProperties(
 
   const sources = [
     ...classProperties
-      .filter((x) => x.isInjected || x.isInput)
+      .filter((x) => x.isInjected || x.isInput || x.isImported)
       .map((x) => classPropToOmniNode(x, NodeGroup.Source)),
     ...filteredTemplateProperties
       .filter((x) => x.type === "write" || x.type === "twoWayBinding")
@@ -167,6 +177,8 @@ export function combineProperties(
           group: NodeGroup.Processing,
           withUserInput: false,
           isBypass: true,
+          isMutable: false,
+          isReactive: false,
           projectionOf: [
             { key: curr.key, path: curr.key, argument: "", type: "value" },
           ],
@@ -220,7 +232,10 @@ export function combineProperties(
       value.projectionOf.flatMap((prop) => {
         const processingKey = `${NodeGroup.Processing}_${prop.key}` as const;
 
-        if (processing[processingKey]) {
+        const processingNode = processing[processingKey];
+        if (processingNode) {
+          value.isReactive = processingNode.isReactive;
+
           return [[processingKey, value.nodeKey] as [NodeName, NodeName]];
         }
 

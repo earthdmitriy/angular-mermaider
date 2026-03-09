@@ -7,7 +7,7 @@ Release checklist:
 5. Validate generated flowcharts
 6. Uninstall local version `npm run remove-local`
 7. Bump version `npm version patch` or `npm version minor`
-8. Push changes
-9. Ensure login `npm login`
+8. Update readme
+9. Push changes
 10. Run `npm publish`
 

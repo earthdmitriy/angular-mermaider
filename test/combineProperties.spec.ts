@@ -3,6 +3,7 @@ import * as path from "path";
 import { describe, expect, it } from "vitest";
 import { combineProperties } from "../src/mermaider/combineProperties";
 import {
+  createTsMorphProject,
   extractClassProperties,
   getClassDeclarations,
 } from "../src/mermaider/extractClassProperties";
@@ -34,8 +35,9 @@ describe("combineProperties", () => {
         sample.name,
         `${sample.name}.component.ts`,
       );
+      const project = createTsMorphProject();
 
-      const classDeclrations = getClassDeclarations(samplePath);
+      const classDeclrations = getClassDeclarations(project, samplePath);
       expect(classDeclrations.length).toBeGreaterThan(0);
 
       const targetClass = classDeclrations[0];

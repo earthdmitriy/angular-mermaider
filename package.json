@@ -1,6 +1,6 @@
 {
   "name": "angular-mermaider",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "description": "static analyser ouputting dataflow diagrams as mermaid charts",
   "scripts": {

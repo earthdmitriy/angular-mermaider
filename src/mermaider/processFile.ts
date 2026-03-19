@@ -8,6 +8,7 @@ import {
   extractClassProperties,
   getClassDeclarations,
 } from "./extractClassProperties.js";
+import { legend } from "./legend.js";
 import { toMermaidGraph } from "./mermaidFormatter.js";
 import { analyzeTemplate, extractTemplateContent } from "./templateAnalyzer.js";
 
@@ -83,7 +84,11 @@ export const processFile = (filePath: string, project: Project) => {
 
         fs.writeFileSync(
           path.join(parsedPath.dir, fileName),
-          `# ${parsedPath.name}\n\n` + "```mermaid\n" + mermaid + "\n```\n\n",
+          `# ${parsedPath.name}\n\n` +
+            "```mermaid\n" +
+            mermaid +
+            "\n```\n\n" +
+            legend,
           "utf-8",
         );
         spinner.succeed(`  Success: wrote ${fileName}`);

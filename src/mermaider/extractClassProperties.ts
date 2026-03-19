@@ -57,8 +57,8 @@ export function getCtorsProps(classDecl: ClassDeclaration): PropertyInfo[] {
       visibility: param.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : param.hasModifier(SyntaxKind.ProtectedKeyword)
-          ? "protected"
-          : "public",
+        ? "protected"
+        : "public",
       isReadonly: param.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput: false,
       isOutput: false,
@@ -70,7 +70,10 @@ export function getCtorsProps(classDecl: ClassDeclaration): PropertyInfo[] {
       projectionOf: [],
     }));
 }
-export function getClassProps(classDecl: ClassDeclaration): PropertyInfo[] {
+export function getClassProps(
+  classDecl: ClassDeclaration,
+  propertyTypeMap: Map<string, string>
+): PropertyInfo[] {
   return classDecl
     .getProperties()
     .map((prop) => ({ prop, type: typeToString(prop.getType()) }))
@@ -80,8 +83,8 @@ export function getClassProps(classDecl: ClassDeclaration): PropertyInfo[] {
       visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : prop.hasModifier(SyntaxKind.ProtectedKeyword)
-          ? "protected"
-          : "public",
+        ? "protected"
+        : "public",
       isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput:
         isInputSignal(prop) || prop.getDecorator(DECORATOR_INPUT) !== undefined,
@@ -93,7 +96,7 @@ export function getClassProps(classDecl: ClassDeclaration): PropertyInfo[] {
       isSignal: type.includes("Signal"),
       isObservable: isObservable(type),
       isForm: isForm(type),
-      projectionOf: getDependencies(classDecl, prop.getName()),
+      projectionOf: getDependencies(classDecl, prop.getName(), propertyTypeMap),
     }));
 }
 
@@ -107,8 +110,8 @@ export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
       visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : prop.hasModifier(SyntaxKind.ProtectedKeyword)
-          ? "protected"
-          : "public",
+        ? "protected"
+        : "public",
       isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput: prop.getDecorator(DECORATOR_INPUT) !== undefined,
       isOutput: false,
@@ -117,16 +120,18 @@ export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
       isSignal: false,
       isObservable: false,
       isForm: isForm(type),
-      projectionOf: getDependencies(classDecl, prop.getName()),
+      projectionOf: [],
     }));
 }
 
 export function extractClassProperties(
-  classDecl: ClassDeclaration,
+  classDecl: ClassDeclaration
 ): PropertyInfo[] {
+  const propertyTypeMap = getPropertyTypeMap(classDecl);
+
   return [
     ...getCtorsProps(classDecl),
-    ...getClassProps(classDecl),
+    ...getClassProps(classDecl, propertyTypeMap),
     ...getClassSetters(classDecl),
   ];
 }
@@ -208,19 +213,7 @@ function isInitializedWithImportedEntity(prop: PropertyDeclaration): boolean {
   return declarations.every((decl) => decl instanceof ImportSpecifier);
 }
 
-/**
- * Returns names of class properties that the specified property directly depends on.
- * A dependency is detected via explicit `this.<name>` references inside the property's initializer.
- * If the target property is not found or has no initializer, an empty array is returned.
- *
- * @param classDecl - target class (ts-morph ClassDeclaration)
- * @param propertyName - property name to analyze
- * @returns array of property names that the target depends on
- */
-export function getDependencies(
-  classDecl: ClassDeclaration,
-  propertyName: string,
-): PropertyReference[] {
+export function getPropertyTypeMap(classDecl: ClassDeclaration) {
   // Create a map of existing properties for quick lookup
   const propertyTypeMap = new Map<string, string>();
   for (const prop of classDecl.getProperties()) {
@@ -252,6 +245,23 @@ export function getDependencies(
     }
   }
 
+  return propertyTypeMap;
+}
+
+/**
+ * Returns names of class properties that the specified property directly depends on.
+ * A dependency is detected via explicit `this.<name>` references inside the property's initializer.
+ * If the target property is not found or has no initializer, an empty array is returned.
+ *
+ * @param classDecl - target class (ts-morph ClassDeclaration)
+ * @param propertyName - property name to analyze
+ * @returns array of property names that the target depends on
+ */
+export function getDependencies(
+  classDecl: ClassDeclaration,
+  propertyName: string,
+  propertyTypeMap: Map<string, string>
+): PropertyReference[] {
   // Find the target property
   const targetProp = classDecl.getProperty(propertyName);
   if (!targetProp) {
@@ -279,7 +289,7 @@ export function getDependencies(
  */
 function findThisPropertyReferences(
   node: Node,
-  propertyTypeMap: Map<string, string>,
+  propertyTypeMap: Map<string, string>
 ): Set<string> {
   const result = new Set<string>();
 

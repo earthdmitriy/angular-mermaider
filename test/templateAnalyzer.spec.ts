@@ -109,13 +109,21 @@ describe("analyzeTemplate", () => {
     const tpl = `{{ mySignal() }}`;
     const res = analyzeTemplate(tpl);
 
-    const found = res.some((entry) =>
-      entry.propertyReferences.some(
-        (r) => r.key === "mySignal" && r.type === "function",
-      ),
-    );
-
-    expect(found).toBe(true);
+    expect(res).toEqual([
+      {
+        nodeType: "text interpolation",
+        path: "  >  {{ mySignal() }} ",
+        propertyReferences: [
+          {
+            argument: "",
+            key: "mySignal",
+            path: "mySignal",
+            type: "function",
+          },
+        ],
+        type: "read",
+      },
+    ]);
   });
 
   it("split refs with multiple interpolation", () => {
@@ -126,5 +134,32 @@ describe("analyzeTemplate", () => {
     expect(res[0].propertyReferences[0].key).toBe("mySignal");
     expect(res[1].propertyReferences.length).toBe(1);
     expect(res[1].propertyReferences[0].key).toBe("prop");
+  });
+
+  it("extracts attribute binding with tuples", () => {
+    const tpl = `<component [param]="[GTR.l, GTR['2s']"></component>`;
+    const res = analyzeTemplate(tpl);
+
+    expect(res).toEqual([
+      {
+        nodeType: "attribute binding",
+        path: " > component > [param]=\"[GTR.l, GTR['2s']\"",
+        propertyReferences: [
+          {
+            argument: "",
+            key: "GTR",
+            path: "GTR.l",
+            type: "value",
+          },
+          {
+            argument: "",
+            key: "GTR",
+            path: "GTR",
+            type: "value",
+          },
+        ],
+        type: "read",
+      },
+    ]);
   });
 });

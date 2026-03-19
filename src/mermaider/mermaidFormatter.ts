@@ -4,6 +4,17 @@ const colorMutable = "fill:#500";
 // subject or writable signals
 const colorReactiveMutable = "fill:#430";
 
+const legend = `
+graph LR
+  Mutable["Mutable"]
+  Reactive("Reactive")
+  Reactive_writable("Reactive_writable")
+
+      
+  style Mutable fill:#500  
+  style Reactive_writable$ fill:#430
+`;
+
 const pad = (pad: number) => " ".repeat(pad * 4);
 
 const toNodeLabel = (lvl: number, node: OmniNode) => {

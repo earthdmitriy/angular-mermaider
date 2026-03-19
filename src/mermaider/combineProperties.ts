@@ -36,6 +36,7 @@ export type OmniNode = {
   isBypass: boolean;
   isReactive: boolean;
   projectionOf: PropertyReference[];
+  writesTo: PropertyReference[];
   count: number;
 };
 
@@ -66,8 +67,9 @@ const classPropToOmniNode = (
   withUserInput: prop.isForm,
   isBypass: false,
   isReactive: prop.isObservable || prop.isSignal,
-  isMutable: !prop.isReadonly,
+  isMutable: !prop.isReadonly && !prop.isSetter,
   projectionOf: prop.projectionOf,
+  writesTo: prop.writesTo,
   count: 1,
 });
 
@@ -94,6 +96,7 @@ const templatePropToOmniNodes = (
       isReactive: false,
       isMutable: false,
       projectionOf: prop.propertyReferences,
+      writesTo: [],
       count: 1,
     }),
   );
@@ -182,6 +185,7 @@ export function combineProperties(
           projectionOf: [
             { key: curr.key, path: curr.key, argument: "", type: "value" },
           ],
+          writesTo: [],
           count: 1,
         };
         curr.projectionOf.push({
@@ -199,11 +203,16 @@ export function combineProperties(
 
   const relations: [NodeName, NodeName][] = [
     ...Object.entries(sources).flatMap(([key, value]) => {
+      const res: [NodeName, NodeName][] = value.writesTo
+        .map((propInfo) => `${NodeGroup.Processing}_${propInfo.key}` as const)
+        .filter((x) => processing[x])
+        .map((processingKey) => [value.nodeKey, processingKey] as const);
+
       const processingKey = `${NodeGroup.Processing}_${value.key}` as const;
       if (processing[processingKey]) {
-        return [[value.nodeKey, processingKey] as [NodeName, NodeName]];
+        res.push([value.nodeKey, processingKey]);
       }
-      return [];
+      return res;
     }),
     ...Object.entries(processing).flatMap(([key, value]) =>
       value.projectionOf.flatMap((prop) => {

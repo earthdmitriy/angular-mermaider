@@ -6,6 +6,7 @@ import {
   ModuleKind,
   Node,
   Project,
+  PropertyAccessExpression,
   PropertyDeclaration,
   ScriptTarget,
   SyntaxKind,
@@ -57,8 +58,8 @@ export function getCtorsProps(classDecl: ClassDeclaration): PropertyInfo[] {
       visibility: param.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : param.hasModifier(SyntaxKind.ProtectedKeyword)
-        ? "protected"
-        : "public",
+          ? "protected"
+          : "public",
       isReadonly: param.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput: false,
       isOutput: false,
@@ -66,13 +67,15 @@ export function getCtorsProps(classDecl: ClassDeclaration): PropertyInfo[] {
       isImported: false,
       isSignal: type.includes("Signal"),
       isObservable: isObservable(type),
+      isSetter: false,
       isForm: isForm(type),
       projectionOf: [],
+      writesTo: [],
     }));
 }
 export function getClassProps(
   classDecl: ClassDeclaration,
-  propertyTypeMap: Map<string, string>
+  propertyTypeMap: Map<string, string>,
 ): PropertyInfo[] {
   return classDecl
     .getProperties()
@@ -83,8 +86,8 @@ export function getClassProps(
       visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : prop.hasModifier(SyntaxKind.ProtectedKeyword)
-        ? "protected"
-        : "public",
+          ? "protected"
+          : "public",
       isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput:
         isInputSignal(prop) || prop.getDecorator(DECORATOR_INPUT) !== undefined,
@@ -95,12 +98,17 @@ export function getClassProps(
       isImported: isInitializedWithImportedEntity(prop),
       isSignal: type.includes("Signal"),
       isObservable: isObservable(type),
+      isSetter: false,
       isForm: isForm(type),
       projectionOf: getDependencies(classDecl, prop.getName(), propertyTypeMap),
+      writesTo: [],
     }));
 }
 
-export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
+export function getClassSetters(
+  classDecl: ClassDeclaration,
+  propertyTypeMap: Map<string, string>,
+): PropertyInfo[] {
   return classDecl
     .getSetAccessors()
     .map((prop) => ({ prop, type: typeToString(prop.getType()) }))
@@ -110,8 +118,8 @@ export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
       visibility: prop.hasModifier(SyntaxKind.PrivateKeyword)
         ? "private"
         : prop.hasModifier(SyntaxKind.ProtectedKeyword)
-        ? "protected"
-        : "public",
+          ? "protected"
+          : "public",
       isReadonly: prop.hasModifier(SyntaxKind.ReadonlyKeyword),
       isInput: prop.getDecorator(DECORATOR_INPUT) !== undefined,
       isOutput: false,
@@ -119,20 +127,22 @@ export function getClassSetters(classDecl: ClassDeclaration): PropertyInfo[] {
       isImported: false,
       isSignal: false,
       isObservable: false,
+      isSetter: true,
       isForm: isForm(type),
       projectionOf: [],
+      writesTo: findWritesInNode(prop, propertyTypeMap),
     }));
 }
 
 export function extractClassProperties(
-  classDecl: ClassDeclaration
+  classDecl: ClassDeclaration,
 ): PropertyInfo[] {
   const propertyTypeMap = getPropertyTypeMap(classDecl);
 
   return [
     ...getCtorsProps(classDecl),
     ...getClassProps(classDecl, propertyTypeMap),
-    ...getClassSetters(classDecl),
+    ...getClassSetters(classDecl, propertyTypeMap),
   ];
 }
 
@@ -219,6 +229,9 @@ export function getPropertyTypeMap(classDecl: ClassDeclaration) {
   for (const prop of classDecl.getProperties()) {
     propertyTypeMap.set(prop.getName(), prop.getType().getText());
   }
+  for (const prop of classDecl.getSetAccessors()) {
+    propertyTypeMap.set(prop.getName(), prop.getType().getText());
+  }
 
   // Also include constructor parameter properties (parameter properties like `private readonly fb`)
   const ctors = classDecl.getConstructors();
@@ -260,7 +273,7 @@ export function getPropertyTypeMap(classDecl: ClassDeclaration) {
 export function getDependencies(
   classDecl: ClassDeclaration,
   propertyName: string,
-  propertyTypeMap: Map<string, string>
+  propertyTypeMap: Map<string, string>,
 ): PropertyReference[] {
   // Find the target property
   const targetProp = classDecl.getProperty(propertyName);
@@ -289,7 +302,7 @@ export function getDependencies(
  */
 function findThisPropertyReferences(
   node: Node,
-  propertyTypeMap: Map<string, string>
+  propertyTypeMap: Map<string, string>,
 ): Set<string> {
   const result = new Set<string>();
 
@@ -310,4 +323,57 @@ function findThisPropertyReferences(
 
   visit(node);
   return result;
+}
+
+function findWritesInNode(
+  node: Node,
+  propertyTypeMap: Map<string, string>,
+): PropertyReference[] {
+  const writes: PropertyReference[] = [];
+
+  const calls = node.getDescendantsOfKind(SyntaxKind.CallExpression);
+  for (const call of calls) {
+    const expr = call.getExpression();
+    if (expr.getKind() !== SyntaxKind.PropertyAccessExpression) continue;
+    const propAccess = expr as PropertyAccessExpression;
+    if (propAccess.getName() !== "next") continue;
+
+    const object = propAccess.getExpression();
+    if (object.getKind() !== SyntaxKind.PropertyAccessExpression) continue;
+    const thisProp = object as PropertyAccessExpression;
+    if (thisProp.getExpression().getKind() !== SyntaxKind.ThisKeyword) continue;
+
+    const name = thisProp.getName();
+    if (propertyTypeMap.has(name)) {
+      writes.push({
+        key: name,
+        path: name,
+        type: "value",
+        argument: "",
+      });
+    }
+  }
+
+  const binaryExpressions = node.getDescendantsOfKind(
+    SyntaxKind.BinaryExpression,
+  );
+  for (const binExpr of binaryExpressions) {
+    if (binExpr.getOperatorToken().getKind() !== SyntaxKind.EqualsToken)
+      continue;
+    const left = binExpr.getLeft();
+    if (left.getKind() !== SyntaxKind.PropertyAccessExpression) continue;
+    const leftProp = left as PropertyAccessExpression;
+    if (leftProp.getExpression().getKind() !== SyntaxKind.ThisKeyword) continue;
+    const name = leftProp.getName();
+    if (propertyTypeMap.has(name)) {
+      writes.push({
+        key: name,
+        path: name,
+        type: "value",
+        argument: "",
+      });
+    }
+  }
+
+  return writes;
 }

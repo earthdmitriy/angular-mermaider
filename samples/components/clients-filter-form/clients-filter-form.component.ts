@@ -1,4 +1,11 @@
-import { Component, inject, Injectable, input, Output } from "@angular/core";
+import {
+  Component,
+  inject,
+  Injectable,
+  Input,
+  input,
+  Output,
+} from "@angular/core";
 import { BehaviorSubject, debounceTime, shareReplay, Subject } from "rxjs";
 
 export type ClientsFilterFormValue = Partial<{
@@ -27,6 +34,10 @@ export class ClientsFilterFormComponent {
 
   protected readonly imported = Component;
   protected readonly importWithNew = new Component({});
+
+  @Input() set setter(value: boolean) {
+    this.subject$.next(value);
+  }
 
   protected readonly subject$ = new BehaviorSubject(false);
 

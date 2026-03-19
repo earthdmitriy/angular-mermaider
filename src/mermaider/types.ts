@@ -6,7 +6,7 @@ export type PropertyReference = {
   key: string;
   // property.param
   path: string;
-  type: "value" | "function";
+  type: "value" | "function" | "setter";
 
   // getThing($event) => $event
   argument: string;
@@ -35,6 +35,8 @@ export type PropertyInfo = {
 
   isSignal: boolean;
   isObservable: boolean;
+  isSetter: boolean;
+
   isForm: boolean;
   // For properties that are assigned from other properties, e.g. via
   // this.someProp = this.otherProp
@@ -42,6 +44,8 @@ export type PropertyInfo = {
   // clientSettings$ = this.clientId$.pipe(switchMap(id => fetchClientSettings(id));
   // clientWithSettings$ = combineLatest([this.client$,this.clientSettings])
   projectionOf: PropertyReference[];
+  // for setters writing into mutable props or subjects
+  writesTo: PropertyReference[];
 };
 
 export type InputInfo = {

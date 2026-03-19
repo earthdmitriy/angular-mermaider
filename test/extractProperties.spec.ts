@@ -211,4 +211,78 @@ describe("extractClassProperties (unit tests with mocks)", () => {
     expect(imported).toBeTruthy();
     expect(imported?.isImported).toBe(true);
   });
+
+  it("treat props accessed with setters as projections", () => {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: {
+        target: ScriptTarget.ES2020,
+        module: ModuleKind.CommonJS,
+      },
+    });
+
+    const src = project.createSourceFile(
+      "temp2.ts",
+      `
+      import { ReactiveFormsModule } from "@angular/forms";
+      
+      export class TestComp {
+        @Input() set setter(value: boolean) {
+          this.subject$.next(value);
+        }
+
+        protected readonly subject$ = new BehaviorSubject(false);
+      }
+        `,
+    );
+
+    const cls = src.getClassOrThrow("TestComp");
+    const props = extractClassProperties(cls as any);
+
+    const setter = props.find((x) => x.name === "setter");
+    expect(setter).toBeTruthy();
+    expect(setter?.writesTo[0]?.key).toEqual("subject$");
+  });
+
+  it("chain of setters", () => {
+    const project = new Project({
+      useInMemoryFileSystem: true,
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: {
+        target: ScriptTarget.ES2020,
+        module: ModuleKind.CommonJS,
+      },
+    });
+
+    const src = project.createSourceFile(
+      "temp2.ts",
+      `
+      import { ReactiveFormsModule } from "@angular/forms";
+      
+      export class TestComp {
+        @Input() set setter(value: boolean) {
+          this.chainedSetter = value;
+        }
+
+        set chainedSetter(value: boolean) {
+          this.subject$.next(value);
+        }
+
+        protected readonly subject$ = new BehaviorSubject(false);
+      }
+        `,
+    );
+
+    const cls = src.getClassOrThrow("TestComp");
+    const props = extractClassProperties(cls as any);
+
+    const setter = props.find((x) => x.name === "setter");
+    expect(setter).toBeTruthy();
+    expect(setter?.writesTo[0]?.key).toEqual("chainedSetter");
+
+    const chainedSetter = props.find((x) => x.name === "chainedSetter");
+    expect(chainedSetter).toBeTruthy();
+    expect(chainedSetter?.writesTo[0]?.key).toEqual("subject$");
+  });
 });

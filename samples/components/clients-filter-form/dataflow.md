@@ -26,6 +26,9 @@ graph LR
             Source_input("
                 input
             ")
+            Source_setter["
+                setter
+            "]
         end
         subgraph TemplateWrite
             direction LR
@@ -89,6 +92,7 @@ graph LR
     Processing ~~~ Consumers
     Source_input --> Processing_input
     Source_imported --> Processing_imported
+    Source_setter --> Processing_subject$
     Source_subject$.next --> Processing_subject$
     Source_mutable --> Processing_mutable
     Source_injected --> Processing_projection$
@@ -120,6 +124,7 @@ graph LR
       "isReactive": false,
       "isMutable": false,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Source_mutableInjected": {
@@ -133,6 +138,7 @@ graph LR
       "isReactive": false,
       "isMutable": true,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Source_input": {
@@ -153,6 +159,7 @@ graph LR
           "type": "value"
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Source_imported": {
@@ -171,6 +178,28 @@ graph LR
           "path": "imported",
           "argument": "",
           "type": "value"
+        }
+      ],
+      "writesTo": [],
+      "count": 1
+    },
+    "Source_setter": {
+      "key": "setter",
+      "nodeKey": "Source_setter",
+      "nodeName": "setter",
+      "type": "Input",
+      "group": "Source",
+      "withUserInput": false,
+      "isBypass": false,
+      "isReactive": false,
+      "isMutable": false,
+      "projectionOf": [],
+      "writesTo": [
+        {
+          "key": "subject$",
+          "path": "subject$",
+          "type": "value",
+          "argument": ""
         }
       ],
       "count": 1
@@ -193,6 +222,7 @@ graph LR
           "argument": "$event"
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Source_mutable": {
@@ -213,6 +243,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     }
   },
@@ -235,6 +266,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Processing_mutable": {
@@ -248,6 +280,7 @@ graph LR
       "isReactive": false,
       "isMutable": true,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Processing_constant": {
@@ -261,6 +294,7 @@ graph LR
       "isReactive": false,
       "isMutable": false,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Processing_importWithNew": {
@@ -274,6 +308,7 @@ graph LR
       "isReactive": false,
       "isMutable": false,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Processing_subject$": {
@@ -287,6 +322,7 @@ graph LR
       "isReactive": true,
       "isMutable": false,
       "projectionOf": [],
+      "writesTo": [],
       "count": 1
     },
     "Processing_input": {
@@ -307,6 +343,7 @@ graph LR
           "type": "value"
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Processing_imported": {
@@ -327,6 +364,7 @@ graph LR
           "type": "value"
         }
       ],
+      "writesTo": [],
       "count": 1
     }
   },
@@ -349,6 +387,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_projection$": {
@@ -369,6 +408,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_imported": {
@@ -389,6 +429,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_importWithNew": {
@@ -409,6 +450,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_constant": {
@@ -429,6 +471,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_subject$": {
@@ -449,6 +492,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     },
     "Consumer_input": {
@@ -469,6 +513,7 @@ graph LR
           "argument": ""
         }
       ],
+      "writesTo": [],
       "count": 1
     }
   },
@@ -480,6 +525,10 @@ graph LR
     [
       "Source_imported",
       "Processing_imported"
+    ],
+    [
+      "Source_setter",
+      "Processing_subject$"
     ],
     [
       "Source_subject$.next",
@@ -534,8 +583,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "mutableInjected",
@@ -548,8 +599,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "input",
@@ -562,6 +615,7 @@ graph LR
       "isImported": false,
       "isSignal": true,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
       "projectionOf": [
         {
@@ -570,7 +624,8 @@ graph LR
           "argument": "",
           "type": "value"
         }
-      ]
+      ],
+      "writesTo": []
     },
     {
       "name": "projection$",
@@ -583,6 +638,7 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": true,
+      "isSetter": false,
       "isForm": false,
       "projectionOf": [
         {
@@ -591,7 +647,8 @@ graph LR
           "type": "value",
           "argument": ""
         }
-      ]
+      ],
+      "writesTo": []
     },
     {
       "name": "mutable",
@@ -604,8 +661,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "constant",
@@ -618,8 +677,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "imported",
@@ -632,6 +693,7 @@ graph LR
       "isImported": true,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
       "projectionOf": [
         {
@@ -640,7 +702,8 @@ graph LR
           "argument": "",
           "type": "value"
         }
-      ]
+      ],
+      "writesTo": []
     },
     {
       "name": "importWithNew",
@@ -653,8 +716,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": false,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "subject$",
@@ -667,8 +732,10 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": true,
+      "isSetter": false,
       "isForm": false,
-      "projectionOf": []
+      "projectionOf": [],
+      "writesTo": []
     },
     {
       "name": "output$",
@@ -681,11 +748,36 @@ graph LR
       "isImported": false,
       "isSignal": false,
       "isObservable": true,
+      "isSetter": false,
       "isForm": false,
       "projectionOf": [
         {
           "key": "projection$",
           "path": "projection$",
+          "type": "value",
+          "argument": ""
+        }
+      ],
+      "writesTo": []
+    },
+    {
+      "name": "setter",
+      "type": "boolean",
+      "visibility": "public",
+      "isReadonly": false,
+      "isInput": true,
+      "isOutput": false,
+      "isInjected": false,
+      "isImported": false,
+      "isSignal": false,
+      "isObservable": false,
+      "isSetter": true,
+      "isForm": false,
+      "projectionOf": [],
+      "writesTo": [
+        {
+          "key": "subject$",
+          "path": "subject$",
           "type": "value",
           "argument": ""
         }
